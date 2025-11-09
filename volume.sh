@@ -5,6 +5,10 @@
 #   - pulseaudio-alsa
 # It is supposed to automatically pick up the active device ("sink") but the commands were generated
 # with an LLM so you never know.
+# Usage:
+# ./volume.sh mute
+# ./volume.sh up 5
+# ./volume.sh down 5
 
 #!/bin/sh
 ACTION=$1
