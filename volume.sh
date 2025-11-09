@@ -1,3 +1,11 @@
+# Volume controls script.
+# Dependencies:
+#   - alsa-utils
+#   - pulseaudio
+#   - pulseaudio-alsa
+# It is supposed to automatically pick up the active device ("sink") but the commands were generated
+# with an LLM so you never know.
+
 #!/bin/sh
 ACTION=$1
 DELTA=$2
@@ -5,15 +13,15 @@ DELTA=$2
 if [[ -n $ACTION ]] then
     case $ACTION in
         "mute")
-            amixer -q set Master toggle
+            pactl set-sink-mute @DEFAULT_SINK@ toggle
             ;;
         "up"|"down")
             case $ACTION in
                 "up")
-                    amixer -q set Master $DELTA%+
+                    sh -c "pactl set-sink-mute @DEFAULT_SINK@ false ; pactl set-sink-volume @DEFAULT_SINK@ +$DELTA%"
                     ;;
                 "down")
-                    amixer -q set Master $DELTA%-
+                    sh -c "pactl set-sink-mute @DEFAULT_SINK@ false ; pactl set-sink-volume @DEFAULT_SINK@ -$DELTA%"
                     ;;
             esac
             ;;
@@ -22,13 +30,13 @@ if [[ -n $ACTION ]] then
     kill -36 $(pidof dwmblocks)
 fi
 
-STATE=$(amixer get Master | awk '$0~/%/{print $6}' | tr -d '[]')
-if [[ $STATE == "on" ]] then
+STATE=$(pactl get-sink-mute @DEFAULT_SINK@ | awk '{print $2}')
+if [[ $STATE == "no" ]] then
     ICON=""
 else
     ICON=""
 fi
 
 # output the current percent
-VOLUME=$(amixer get Master | awk '$0~/%/{print $4}' | tr -d '[]' | sed 's/%//g')
+VOLUME=$(pactl get-sink-volume @DEFAULT_SINK@ | awk -F'/' '{gsub(/ /,"",$2); print int($2)}' | head -n1)
 printf "$ICON\xC2\xA0$VOLUME%%"
